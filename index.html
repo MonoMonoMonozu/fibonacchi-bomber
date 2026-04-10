@@ -1093,9 +1093,9 @@ function loadEpisode(idx) {
   collectionDone = false;
   wrestlingRead = false;
 
-  document.getElementById('topbar-title', ).textContent = `EP.${currentEp.num} — ${currentEp.title}`;
-  renderStage(0);
+  document.getElementById('topbar-title').textContent = `EP.${currentEp.num} — ${currentEp.title}`;
   showScreen('screen-episode');
+  renderStage(0);
 }
 
 function renderStage(n) {
