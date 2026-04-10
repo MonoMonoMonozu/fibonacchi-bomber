@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>フィボナッチぼんばー</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Noto+Sans+JP:wght@300;400;700;900&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #f7f4ee;
+  --surface: #ffffff;
+  --ink: #1a1814;
+  --ink-soft: #4a4640;
+  --ink-faint: #9a948c;
+  --gold: #b8860b;
+  --gold-light: #d4a017;
+  --gold-pale: #f5e6c0;
+  --gold-border: #e0c878;
+  --silver: #708090;
+  --silver-light: #a0b0c0;
+  --silver-pale: #eef2f5;
+  --silver-border: #c0ccd8;
+  --red: #cc2200;
+  --red-bright: #ff3311;
+  --red-pale: #fff0ee;
+  --border: #e0dbd0;
+  --border-strong: #c8c0b0;
+  --mono: 'DM Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── screens ── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: block; }
+
+/* ── TITLE ── */
+#screen-title {
+  display: flex;
+  flex-direction: column;
+}
+#screen-title.active { display: flex; }
+
+.title-header {
+  padding: 28px 28px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.series-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--ink-faint);
+}
+
+.vol-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--gold);
+  letter-spacing: 2px;
+  border: 1px solid var(--gold-border);
+  padding: 3px 10px;
+  background: var(--gold-pale);
+}
+
+.title-hero {
+  flex: 1;
+  padding: 48px 28px 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* golden rect decoration */
+.deco-rect {
+  position: absolute;
+  right: 20px;
+  top: 40px;
+  width: 160px;
+  height: 99px;
+  border: 1px solid var(--gold-border);
+  opacity: 0.25;
+  pointer-events: none;
+}
+.deco-rect::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  width: 99px; height: 99px;
+  border-right: 1px solid var(--gold-border);
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  margin-bottom: 16px;
+  opacity: 0;
+  animation: fadeUp .7s ease .1s both;
+}
+
+.main-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(44px, 10vw, 76px);
+  font-weight: 300;
+  line-height: 1.0;
+  opacity: 0;
+  animation: fadeUp .7s ease .25s both;
+}
+.main-title .accent { font-style: italic; color: var(--gold); }
+
+.sub-line {
+  margin-top: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--ink-soft);
+  opacity: 0;
+  animation: fadeUp .7s ease .4s both;
+  display: flex; align-items: center; gap: 10px;
+}
+.sub-line::before { content: ''; width: 24px; height: 1px; background: var(--gold); }
+
+.title-desc {
+  margin-top: 24px;
+  font-size: 13px;
+  line-height: 2;
+  color: var(--ink-soft);
+  max-width: 320px;
+  opacity: 0;
+  animation: fadeUp .7s ease .55s both;
+}
+
+/* API key input */
+.api-section {
+  padding: 0 28px 24px;
+  opacity: 0;
+  animation: fadeUp .7s ease .65s both;
+}
+
+.api-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--ink-faint);
+  margin-bottom: 8px;
+}
+
+.api-row {
+  display: flex;
+  gap: 8px;
+}
+
+.api-input {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 10px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .2s;
+  min-width: 0;
+}
+.api-input:focus { border-color: var(--gold-border); }
+.api-input::placeholder { color: var(--ink-faint); }
+
+.api-save-btn {
+  padding: 10px 16px;
+  background: var(--gold-pale);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.api-save-btn:hover { background: var(--gold); color: white; }
+
+.api-status {
+  font-family: var(--mono);
+  font-size: 10px;
+  margin-top: 6px;
+  height: 14px;
+  color: var(--ink-faint);
+}
+.api-status.ok { color: var(--gold); }
+
+/* chapter cards */
+.chapter-section {
+  padding: 0 28px 48px;
+  opacity: 0;
+  animation: fadeUp .7s ease .75s both;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--ink-faint);
+  margin-bottom: 14px;
+}
+
+.ep-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ep-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+.ep-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--gold);
+  transform: scaleY(0);
+  transition: transform .2s;
+}
+.ep-card:hover { border-color: var(--gold-border); }
+.ep-card:hover::before { transform: scaleY(1); }
+.ep-card.locked { opacity: .4; cursor: not-allowed; }
+.ep-card.locked::before { background: var(--border-strong); }
+
+.ep-card-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--gold-border);
+  line-height: 1;
+  min-width: 36px;
+}
+
+.ep-card-info { flex: 1; }
+.ep-card-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+.ep-card-sub { font-size: 11px; color: var(--ink-faint); margin-top: 2px; }
+
+.ep-card-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 3px 8px;
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  background: var(--gold-pale);
+}
+.ep-card-badge.locked-badge {
+  border-color: var(--border);
+  color: var(--ink-faint);
+  background: none;
+}
+
+/* ── EPISODE ── */
+#screen-episode { max-width: 640px; margin: 0 auto; }
+#screen-episode.active { display: block; }
+
+.ep-topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.back-btn {
+  background: none; border: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: color .2s;
+  padding: 0;
+}
+.back-btn:hover { color: var(--gold); }
+
+.topbar-sep { color: var(--border-strong); }
+
+.topbar-title {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-dots {
+  display: flex; gap: 5px;
+}
+.sdot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border-strong);
+  transition: all .3s;
+}
+.sdot.done { background: var(--gold); }
+.sdot.active { background: var(--gold-light); transform: scale(1.4); }
+
+/* episode body */
+.ep-body { padding: 36px 24px 100px; }
+
+.stage { display: none; animation: fadeUp .45s ease both; }
+.stage.active { display: block; }
+
+.stage-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--ink-faint);
+  margin-bottom: 24px;
+  display: flex; align-items: center; gap: 10px;
+}
+.stage-tag::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* design stage */
+.ep-big-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 88px;
+  font-weight: 300;
+  line-height: 1;
+  margin-bottom: -10px;
+}
+
+.ep-main-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(26px, 6vw, 42px);
+  font-weight: 400;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.ep-en-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--ink-faint);
+  margin-bottom: 28px;
+}
+
+.design-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 24px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.design-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+/* silver card for ep02 */
+.design-card.silver::before {
+  background: linear-gradient(90deg, transparent, var(--silver-light), transparent);
+}
+
+.chip-row {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.chip {
+  padding: 5px 12px;
+  border: 1px solid var(--gold-border);
+  font-size: 11px;
+  color: var(--gold);
+  font-family: var(--mono);
+  background: var(--gold-pale);
+  letter-spacing: 1px;
+}
+.chip.silver {
+  border-color: var(--silver-border);
+  color: var(--silver);
+  background: var(--silver-pale);
+}
+
+.ep-text {
+  font-size: 15px;
+  line-height: 2.1;
+  color: var(--ink-soft);
+  margin-bottom: 16px;
+}
+.ep-text strong { color: var(--ink); font-weight: 700; }
+.ep-text em {
+  font-style: italic;
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.1em;
+}
+.ep-text em.silver { color: var(--silver); }
+
+/* math stage */
+.math-dark {
+  background: #12100e;
+  color: #f0e8d0;
+  padding: 28px 24px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.math-dark.silver-theme { background: #0e1218; }
+
+.math-ghost {
+  position: absolute;
+  right: -12px; top: -12px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 140px;
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1;
+  color: rgba(212,160,23,0.07);
+  pointer-events: none;
+  user-select: none;
+}
+.math-ghost.silver-ghost { color: rgba(160,176,192,0.08); }
+
+.math-formula {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 44px;
+  font-weight: 300;
+  font-style: italic;
+  color: var(--gold-light);
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+.math-formula.silver-formula { color: var(--silver-light); }
+
+.math-sublabel {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: rgba(212,160,23,.5);
+  margin-bottom: 20px;
+}
+.math-sublabel.silver-sub { color: rgba(160,176,192,.5); }
+
+/* ratio bar */
+.rbar-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(240,232,208,.3);
+  margin-bottom: 6px;
+}
+.rbar-track {
+  height: 26px;
+  display: flex;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.rbar-a {
+  background: var(--gold-light);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; color: #12100e; font-weight: 500;
+}
+.rbar-a.silver-a { background: var(--silver-light); color: #0e1218; }
+.rbar-b {
+  background: rgba(212,160,23,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; color: rgba(240,232,208,.5);
+}
+.rbar-b.silver-b { background: rgba(160,176,192,.15); }
+
+/* fib sequence */
+.fib-row {
+  display: flex; gap: 5px; flex-wrap: wrap;
+  margin: 14px 0 4px;
+}
+.fn {
+  padding: 3px 9px;
+  border: 1px solid rgba(212,160,23,.2);
+  font-family: var(--mono); font-size: 12px;
+  color: rgba(240,232,208,.5);
+  transition: all .3s;
+}
+.fn.hl {
+  border-color: var(--gold-light);
+  color: var(--gold-light);
+  background: rgba(212,160,23,.1);
+}
+
+.math-body {
+  font-size: 14px;
+  line-height: 2;
+  color: rgba(240,232,208,.7);
+}
+.math-body em {
+  color: var(--gold-light);
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: .9em;
+}
+.math-body em.sv { color: var(--silver-light); }
+
+/* silver fold visual */
+.fold-visual {
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fold-rect {
+  border: 1px solid var(--silver-light);
+  transition: all .8s ease;
+  display: flex; align-items: center; justify-content: center;
+}
+.fold-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(240,232,208,.5);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+/* ── WRESTLING GATE ── */
+.wrestling-gate {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.gate-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: background .2s;
+  user-select: none;
+}
+.gate-header:hover { background: var(--red-pale); }
+
+.gate-icon {
+  width: 40px; height: 40px;
+  background: var(--red);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  color: white;
+  font-weight: 900;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+}
+
+.gate-hook { flex: 1; }
+.gate-hook-main {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--red);
+  line-height: 1.3;
+}
+.gate-hook-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+  margin-top: 3px;
+  letter-spacing: 1px;
+}
+
+.gate-lock {
+  font-size: 18px;
+  transition: all .3s;
+  color: var(--ink-faint);
+}
+.gate-lock.open { color: var(--red); transform: rotate(20deg); }
+
+/* gate content */
+.gate-content {
+  display: none;
+  border-top: 1px solid var(--border);
+  padding: 20px;
+  animation: fadeUp .35s ease both;
+}
+.gate-content.revealed { display: block; }
+
+.wrestling-title {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--red);
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.wrestling-title::before {
+  content: '';
+  width: 4px; height: 20px;
+  background: var(--red);
+  display: inline-block;
+}
+
+.wrestling-text {
+  font-size: 14px;
+  line-height: 2.1;
+  color: var(--ink-soft);
+}
+.wrestling-text strong { color: var(--ink); }
+.wrestling-text .term {
+  background: #fff0ee;
+  border: 1px solid #ffccbb;
+  color: var(--red);
+  padding: 0 5px;
+  font-family: var(--mono);
+  font-size: .85em;
+  letter-spacing: 1px;
+}
+
+/* checkbox gate */
+.gate-check-row {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fff8f6;
+  border: 1px dashed #ffccbb;
+}
+
+.gate-check-row input[type="checkbox"] {
+  width: 18px; height: 18px;
+  accent-color: var(--red);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gate-check-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.knowledge-badge {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--red);
+  border: 1px solid #ffccbb;
+  padding: 3px 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.knowledge-badge.visible { opacity: 1; }
+
+/* ── CHAT ── */
+.chat-intro-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.ai-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.ai-mark {
+  width: 34px; height: 34px;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-pale);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px; font-style: italic;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.ai-name { font-family: var(--mono); font-size: 11px; color: var(--gold); letter-spacing: 2px; }
+.ai-role { font-size: 10px; color: var(--ink-faint); margin-top: 1px; }
+
+.chat-prompt {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.8;
+  color: var(--ink);
+}
+.chat-hint {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 2px;
+}
+
+.chat-thread { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+
+.bubble {
+  max-width: 84%;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.8;
+  animation: fadeUp .35s ease both;
+}
+.bubble.user {
+  align-self: flex-end;
+  background: var(--ink); color: var(--bg);
+  border-radius: 2px 0 2px 2px;
+}
+.bubble.ai {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+  border-radius: 0 2px 2px 2px;
+  position: relative;
+}
+.bubble.ai::before {
+  content: 'φ';
+  position: absolute;
+  top: -8px; left: 12px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 13px; font-style: italic;
+  color: var(--gold);
+  background: var(--bg);
+  padding: 0 4px;
+}
+
+.typing-row {
+  display: flex; gap: 4px; padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  align-self: flex-start;
+  width: fit-content;
+  border-radius: 0 2px 2px 2px;
+}
+.tdot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gold-border);
+  animation: tdot 1.2s ease-in-out infinite;
+}
+.tdot:nth-child(2) { animation-delay: .2s; }
+.tdot:nth-child(3) { animation-delay: .4s; }
+
+.chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
+.chat-ta {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 11px 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px; font-weight: 300;
+  color: var(--ink);
+  resize: none; min-height: 46px; max-height: 120px;
+  outline: none; transition: border-color .2s;
+}
+.chat-ta:focus { border-color: var(--gold-border); }
+.chat-ta::placeholder { color: var(--ink-faint); }
+
+.send-btn {
+  width: 46px; height: 46px;
+  background: var(--gold); border: none;
+  color: white; font-size: 16px;
+  cursor: pointer; transition: background .2s;
+  flex-shrink: 0;
+}
+.send-btn:hover { background: var(--gold-light); }
+.send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* collection */
+.collection-reveal {
+  display: none;
+  background: linear-gradient(135deg, var(--gold-pale), #fffdf0);
+  border: 1px solid var(--gold-border);
+  padding: 20px;
+  margin-top: 20px;
+  animation: fadeUp .5s ease both;
+}
+.collection-reveal.visible { display: block; }
+.collection-reveal.silver-collect {
+  background: linear-gradient(135deg, var(--silver-pale), #f8fafc);
+  border-color: var(--silver-border);
+}
+
+.collect-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+.collect-label.sv { color: var(--silver); }
+
+.collect-body { display: flex; gap: 14px; align-items: center; }
+.collect-symbol {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 52px; font-weight: 300; font-style: italic;
+  color: var(--gold); line-height: 1;
+  min-width: 48px;
+}
+.collect-symbol.sv { color: var(--silver); }
+.collect-name { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.collect-desc { font-size: 12px; color: var(--ink-soft); line-height: 1.6; }
+.collect-tags { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.ctag {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  color: var(--gold); border: 1px solid var(--gold-border);
+  padding: 2px 7px; background: white;
+}
+.ctag.sv { color: var(--silver); border-color: var(--silver-border); }
+
+/* buttons */
+.btn-next {
+  display: none;
+  width: 100%;
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--ink); color: var(--bg);
+  border: none;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: background .2s;
+  animation: fadeUp .4s ease both;
+}
+.btn-next.visible { display: block; }
+.btn-next:hover { background: var(--gold); }
+
+.btn-advance {
+  width: 100%;
+  padding: 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px; font-weight: 300;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 8px;
+}
+.btn-advance:hover { border-color: var(--gold-border); color: var(--gold); }
+
+/* animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tdot {
+  0%,100% { transform: translateY(0); opacity: .4; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ TITLE ═══════════ -->
+<div id="screen-title" class="screen active">
+  <div class="title-header">
+    <div class="series-label">QUEST QUERIES — MATHEMATICS SERIES</div>
+    <div class="vol-badge">VOL.01</div>
+  </div>
+
+  <div class="title-hero">
+    <div class="deco-rect"></div>
+    <div class="eyebrow">DESIGN × MATHEMATICS</div>
+    <div class="main-title">フィボナッチ<br><span class="accent">ぼんばー</span></div>
+    <div class="sub-line">デザイン数学、時々プロレス</div>
+    <div class="title-desc">
+      街の中に、自然の中に、芸術の中に——<br>
+      数学は静かに、いつもそこにいた。
+    </div>
+  </div>
+
+  <div class="api-section">
+    <div class="api-label">ANTHROPIC API KEY</div>
+    <div class="api-row">
+      <input type="password" class="api-input" id="api-input" placeholder="sk-ant-..." />
+      <button class="api-save-btn" onclick="saveKey()">SAVE</button>
+    </div>
+    <div class="api-status" id="api-status"></div>
+  </div>
+
+  <div class="chapter-section">
+    <div class="section-label">EPISODES</div>
+    <div class="ep-grid">
+      <div class="ep-card" onclick="loadEpisode(0)">
+        <div class="ep-card-num">01</div>
+        <div class="ep-card-info">
+          <div class="ep-card-title">黄金比</div>
+          <div class="ep-card-sub">The Golden Ratio — パルテノン神殿からAppleロゴまで</div>
+        </div>
+        <div class="ep-card-badge">OPEN</div>
+      </div>
+      <div class="ep-card" onclick="loadEpisode(1)">
+        <div class="ep-card-num">02</div>
+        <div class="ep-card-info">
+          <div class="ep-card-title">白銀比（大和比）</div>
+          <div class="ep-card-sub">The Silver Ratio — 法隆寺・ドラえもん・A4用紙</div>
+        </div>
+        <div class="ep-card-badge">OPEN</div>
+      </div>
+      <div class="ep-card locked">
+        <div class="ep-card-num">03</div>
+        <div class="ep-card-info">
+          <div class="ep-card-title">青銅比</div>
+          <div class="ep-card-sub">近日公開</div>
+        </div>
+        <div class="ep-card-badge locked-badge">SOON</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ EPISODE ═══════════ -->
+<div id="screen-episode" class="screen">
+
+  <div class="ep-topbar">
+    <button class="back-btn" onclick="showScreen('screen-title')">← BACK</button>
+    <span class="topbar-sep">|</span>
+    <div class="topbar-title" id="topbar-title">EP.01 — 黄金比</div>
+    <div class="stage-dots">
+      <div class="sdot active" id="sd0"></div>
+      <div class="sdot" id="sd1"></div>
+      <div class="sdot" id="sd2"></div>
+      <div class="sdot" id="sd3"></div>
+    </div>
+  </div>
+
+  <div class="ep-body" id="ep-body">
+    <!-- dynamically rendered -->
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════
+   DATA
+══════════════════════════════════ */
+const EPISODES = [
+  {
+    num: '01',
+    title: '黄金比',
+    titleEn: 'THE GOLDEN RATIO',
+    accent: 'gold',
+    bigSymbol: 'φ',
+    chips: ['パルテノン神殿','モナリザ','Appleロゴ','名刺'],
+    design: [
+      '紀元前5世紀のギリシャ。建築家イクティノスは、パルテノン神殿の正面の幅と高さに、ある<em>魔法の比率</em>を刻み込んだ。',
+      '2500年後、スティーブ・ジョブズが発注したAppleのロゴにも、ダ・ヴィンチが描いた人体にも、あなたの財布の中の名刺にも——同じ比率が潜んでいた。',
+      '人間は知らないうちに、この比率を<strong>「美しい」</strong>と感じてしまう。なぜか。それはまだ、完全には解明されていない。'
+    ],
+    mathFormula: '1 : 1.618...',
+    mathLabel: 'φ (PHI) — 黄金比',
+    ratioA: 61.8, ratioB: 38.2,
+    ratioLabelA: '61.8%', ratioLabelB: '38.2%',
+    mathBody: [
+      '線を「大きい部分 ÷ 小さい部分 ＝ 全体 ÷ 大きい部分」になるよう分割すると <em>1.618...</em> という比が現れる。これが黄金比 φ（ファイ）。',
+      'フィボナッチ数列の隣り合う数の比は、この数に無限に近づく：',
+    ],
+    fibNums: ['1','1','2','3','5','8','13','21','34','55'],
+    fibHL: [6,7],
+    fibCalc: '21 ÷ 13 = 1.615...　　55 ÷ 34 = 1.617...',
+    wrestling: {
+      hook: '黄金比といえば、あの技を思い出す',
+      title: '💥 黄金の4の字固め',
+      text: `プロレスの神様と呼ばれた<strong>ルー・テーズ</strong>が完成させた「<span class="term">四の字固め</span>」。脚が作る角度を見てみると——驚くことに、絞り上げる方向の比率が<strong>ほぼ黄金比に近い</strong>という説がある（完全にこじつけだが）。<br><br>ギリシャの彫刻家が2500年かけて見つけた「最も美しい比率」を、プロレスラーは体ひとつで再現していた。<em>美しさとは、角度である。</em>`,
+      checkLabel: '読んだ（プロレス知識 +1 ／ 試験に出るかも）',
+      badge: '🔓 プロレス知識 +1'
+    },
+    chatPrompt: '君が今持ってるそのスマホの画面——黄金比（1.618）と白銀比（1.414）、どっちに「愛されている」と思う？',
+    collectSymbol: 'φ',
+    collectName: '黄金比',
+    collectDesc: '1:1.618... 人類が2500年間「美しい」と感じてきた比率。パルテノン神殿からスマホまで。',
+    collectTags: ['#黄金比','#フィボナッチ','#建築','#デザイン'],
+    aiSystemSuffix: 'エピソード01「黄金比」を読み終えたユーザーと対話中。最初の問いかけ：「君が今持ってるそのスマホ——黄金比と白銀比、どっちに愛されている？」'
+  },
+  {
+    num: '02',
+    title: '白銀比（大和比）',
+    titleEn: 'THE SILVER RATIO',
+    accent: 'silver',
+    bigSymbol: '√2',
+    chips: ['法隆寺','ドラえもん','A4用紙','五重塔'],
+    design: [
+      '西洋が「黄金比」に神を見たなら、日本人は<em class="silver">「白銀比」に平穏を見た。</em>',
+      '法隆寺の五重塔から、現代のドラえもんの体型、そして手元のA4コピー用紙まで。日本人が「収まりがいい」と感じるデザインの多くには、この比率が潜んでいる。',
+      '黄金比が「外へと広がる美」なら、白銀比は<strong>「半分にしても形が変わらない」</strong>という、自己犠牲的な規律の美なんだ。'
+    ],
+    mathFormula: '1 : √2 ≈ 1.414...',
+    mathLabel: '大和比 — THE SILVER RATIO',
+    ratioA: 58.6, ratioB: 41.4,
+    ratioLabelA: '58.6%', ratioLabelB: '41.4%',
+    mathBody: [
+      'その比率は <em class="sv">1 : √2（約 1 : 1.414）</em>。別名「大和比」。',
+      '数学的な最大の特徴は、長辺を半分に折ると、現れる小さな長方形が<em class="sv">元の形と全く同じ比率（相似）</em>になること。',
+      '無限に繰り返しても、その本質が崩れない。この「変わらなさ」が、私たちに無意識の安心感を与えているんだ。'
+    ],
+    fibNums: null,
+    wrestling: {
+      hook: '半分にしても変わらないもの……そういえば、あの聖域も',
+      title: '⬜ 四角いジャングルの規律',
+      text: `プロレスのリングは基本的に<strong>6.4メートル四方の正方形</strong>。つまり 1:1 という、ある意味で究極の白銀比の変形だ。<br><br>どんなに激しい抗争が起き、選手が入れ替わっても、この「四角いジャングル」の<span class="term">相似形</span>だけは絶対に崩れない。「形が変わらないからこそ、その中で起きるドラマが際立つ」。これは白銀比の建築と、プロレスの聖域に共通する真理だ。<br><br>ちなみにリングのキャンバスは実は<strong>「帆布」</strong>でできていて、摩擦で火傷するほど硬い。美しい比率の裏には、いつも痛みが宿っている。`,
+      checkLabel: '読んだ（プロレス知識 +1 ／ 「帆布」は試験に出るかも）',
+      badge: '🔓 プロレス知識 +1'
+    },
+    chatPrompt: '君が今、何気なく使っているA4のノートや漫画の本——それを半分に折ったとき、また同じ比率が現れることに気づいてた？日本人がこの「何度繰り返しても変わらない安心感」を愛する理由、君はどう思う？',
+    collectSymbol: '√2',
+    collectName: '白銀比（大和比）',
+    collectDesc: '1:1.414... 半分に折っても同じ比率。日本人が愛した「変わらない美」。',
+    collectTags: ['#白銀比','#大和比','#法隆寺','#A4'],
+    aiSystemSuffix: 'エピソード02「白銀比（大和比）」を読み終えたユーザーと対話中。最初の問いかけ：A4用紙を半分に折っても同じ比率になること、日本人が白銀比を愛する理由について。'
+  }
+];
+
+/* ══════════════════════════════════
+   STATE
+══════════════════════════════════ */
+let currentEp = null;
+let currentStage = 0;
+let apiKey = '';
+let chatHistory = [];
+let msgCount = 0;
+let collectionDone = false;
+let wrestlingRead = false;
+
+/* ══════════════════════════════════
+   INIT
+══════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('qq_apikey');
+  if (saved) {
+    apiKey = saved;
+    document.getElementById('api-input').value = saved;
+    document.getElementById('api-status').textContent = '✓ APIキー設定済み';
+    document.getElementById('api-status').className = 'api-status ok';
+  }
+});
+
+function saveKey() {
+  const v = document.getElementById('api-input').value.trim();
+  if (!v) return;
+  apiKey = v;
+  localStorage.setItem('qq_apikey', v);
+  document.getElementById('api-status').textContent = '✓ 保存しました';
+  document.getElementById('api-status').className = 'api-status ok';
+}
+
+/* ══════════════════════════════════
+   SCREEN
+══════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ══════════════════════════════════
+   EPISODE LOADER
+══════════════════════════════════ */
+function loadEpisode(idx) {
+  currentEp = EPISODES[idx];
+  currentStage = 0;
+  chatHistory = [];
+  msgCount = 0;
+  collectionDone = false;
+  wrestlingRead = false;
+
+  document.getElementById('topbar-title', ).textContent = `EP.${currentEp.num} — ${currentEp.title}`;
+  renderStage(0);
+  showScreen('screen-episode');
+}
+
+function renderStage(n) {
+  currentStage = n;
+  updateDots(n);
+  const body = document.getElementById('ep-body');
+  body.innerHTML = '';
+  const ep = currentEp;
+  const isSilver = ep.accent === 'silver';
+
+  if (n === 0) {
+    // DESIGN
+    body.innerHTML = buildDesignStage(ep, isSilver);
+  } else if (n === 1) {
+    // MATH
+    body.innerHTML = buildMathStage(ep, isSilver);
+  } else if (n === 2) {
+    // WRESTLING GATE
+    body.innerHTML = buildWrestlingStage(ep);
+    // attach events
+    document.getElementById('gate-toggle').addEventListener('click', openGate);
+    document.getElementById('gate-check').addEventListener('change', onCheckChange);
+  } else if (n === 3) {
+    // CHAT
+    body.innerHTML = buildChatStage(ep);
+    document.getElementById('chat-ta').addEventListener('keydown', handleKey);
+    document.getElementById('chat-ta').addEventListener('input', function(){ autoResize(this); });
+  }
+
+  window.scrollTo(0, 0);
+}
+
+/* ── DESIGN STAGE ── */
+function buildDesignStage(ep, isSilver) {
+  const chips = ep.chips.map(c =>
+    `<div class="chip${isSilver?' silver':''}">${c}</div>`).join('');
+  const texts = ep.design.map(t => `<p class="ep-text">${t}</p>`).join('');
+  return `
+    <div class="stage active">
+      <div class="stage-tag">DESIGN</div>
+      <div class="ep-big-num" style="color:${isSilver?'#d0dce8':'#e8d8a0'}">${ep.num}</div>
+      <div class="ep-main-title">${ep.title}</div>
+      <div class="ep-en-title">${ep.titleEn}</div>
+      <div class="design-card${isSilver?' silver':''}">
+        <div class="chip-row">${chips}</div>
+        ${texts}
+      </div>
+      <button class="btn-advance" onclick="renderStage(1)">数学との接続へ ↓</button>
+    </div>`;
+}
+
+/* ── MATH STAGE ── */
+function buildMathStage(ep, isSilver) {
+  const sc = isSilver;
+  let mathBody = ep.mathBody.map(t => `<p class="math-body" style="margin-bottom:10px">${t}</p>`).join('');
+
+  let fibHtml = '';
+  if (ep.fibNums) {
+    const nums = ep.fibNums.map((n,i) =>
+      `<div class="fn${ep.fibHL.includes(i)?' hl':''}">${n}</div>`).join('');
+    fibHtml = `<div class="fib-row">${nums}</div>
+    <p class="math-body" style="margin-top:6px"><em>${ep.fibCalc}</em></p>`;
+  } else {
+    // silver fold visual (text only)
+    fibHtml = `<div style="margin:16px 0;padding:14px;border:1px solid rgba(160,176,192,.2);border-radius:2px">
+      <p class="math-body">A4 → 半分に折る → <em class="sv">A5（同じ比率）</em> → 半分に折る → <em class="sv">A6（まだ同じ）</em>…</p>
+    </div>`;
+  }
+
+  return `
+    <div class="stage active">
+      <div class="stage-tag">MATHEMATICS</div>
+      <div class="math-dark${sc?' silver-theme':''}">
+        <div class="math-ghost${sc?' silver-ghost':''}">${ep.bigSymbol}</div>
+        <div class="math-formula${sc?' silver-formula':''}">${ep.mathFormula}</div>
+        <div class="math-sublabel${sc?' silver-sub':''}">${ep.mathLabel}</div>
+        <div class="rbar-label">RATIO DIVISION</div>
+        <div class="rbar-track">
+          <div class="rbar-a${sc?' silver-a':''}" style="width:${ep.ratioA}%">${ep.ratioLabelA}</div>
+          <div class="rbar-b${sc?' silver-b':''}" style="width:${ep.ratioB}%">${ep.ratioLabelB}</div>
+        </div>
+        ${mathBody}
+        ${fibHtml}
+      </div>
+      <button class="btn-advance" onclick="renderStage(2)">そういえば… ↓</button>
+    </div>`;
+}
+
+/* ── WRESTLING GATE ── */
+function buildWrestlingStage(ep) {
+  const w = ep.wrestling;
+  return `
+    <div class="stage active">
+      <div class="stage-tag">そういえば…</div>
+      <div class="wrestling-gate">
+        <div class="gate-header" id="gate-toggle">
+          <div class="gate-icon">W</div>
+          <div class="gate-hook">
+            <div class="gate-hook-main">${w.hook}</div>
+            <div class="gate-hook-sub">タップして読む（次へ進むために必要）</div>
+          </div>
+          <div class="gate-lock" id="gate-lock">🔒</div>
+        </div>
+        <div class="gate-content" id="gate-content">
+          <div class="wrestling-title">${w.title}</div>
+          <div class="wrestling-text">${w.text}</div>
+          <div class="gate-check-row">
+            <input type="checkbox" id="gate-check" />
+            <label class="gate-check-label" for="gate-check">${w.checkLabel}</label>
+            <div class="knowledge-badge" id="know-badge">${w.badge}</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-to-chat" onclick="renderStage(3)">AIと話す →</button>
+    </div>`;
+}
+
+function openGate() {
+  const content = document.getElementById('gate-content');
+  const lock = document.getElementById('gate-lock');
+  if (!content.classList.contains('revealed')) {
+    content.classList.add('revealed');
+    lock.classList.add('open');
+    lock.textContent = '🔓';
+  }
+}
+
+function onCheckChange() {
+  const checked = document.getElementById('gate-check').checked;
+  const badge = document.getElementById('know-badge');
+  const btn = document.getElementById('btn-to-chat');
+  if (checked) {
+    badge.classList.add('visible');
+    btn.classList.add('visible');
+    wrestlingRead = true;
+  } else {
+    badge.classList.remove('visible');
+    btn.classList.remove('visible');
+  }
+}
+
+/* ── CHAT STAGE ── */
+function buildChatStage(ep) {
+  return `
+    <div class="stage active">
+      <div class="stage-tag">DIALOGUE</div>
+      <div class="chat-intro-card">
+        <div class="ai-head">
+          <div class="ai-mark">φ</div>
+          <div>
+            <div class="ai-name">SHULTARK</div>
+            <div class="ai-role">数学的相棒 / 少し生意気</div>
+          </div>
+        </div>
+        <div class="chat-prompt">${ep.chatPrompt}</div>
+        <div class="chat-hint">↓ 思ったことを送って。どんな答えでも受け取るから。</div>
+      </div>
+      <div class="chat-thread" id="chat-thread"></div>
+      <div class="chat-input-row">
+        <textarea class="chat-ta" id="chat-ta" placeholder="思ったことを書いてみて..." rows="1"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMsg()">↑</button>
+      </div>
+      <div class="collection-reveal${ep.accent==='silver'?' silver-collect':''}" id="collect-box">
+        <div class="collect-label${ep.accent==='silver'?' sv':''}">COLLECTED — 図鑑に追加されました</div>
+        <div class="collect-body">
+          <div class="collect-symbol${ep.accent==='silver'?' sv':''}">${ep.collectSymbol}</div>
+          <div>
+            <div class="collect-name">${ep.collectName}</div>
+            <div class="collect-desc">${ep.collectDesc}</div>
+            <div class="collect-tags">
+              ${ep.collectTags.map(t=>`<div class="ctag${ep.accent==='silver'?' sv':''}">${t}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-next-ep" onclick="goNext()">次のエピソードへ →</button>
+    </div>`;
+}
+
+function goNext() {
+  const idx = EPISODES.indexOf(currentEp);
+  if (idx + 1 < EPISODES.length) {
+    loadEpisode(idx + 1);
+  } else {
+    showScreen('screen-title');
+  }
+}
+
+/* ══════════════════════════════════
+   CHAT
+══════════════════════════════════ */
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+async function sendMsg() {
+  const ta = document.getElementById('chat-ta');
+  const text = ta.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  ta.value = ''; ta.style.height = 'auto';
+
+  appendBubble(text, 'user');
+  chatHistory.push({ role: 'user', content: text });
+  msgCount++;
+
+  const typing = appendTyping();
+
+  const system = `あなたは「SHULTARK（シュタルク）」という名前のAIキャラクター。
+数学とデザインの学習アプリ「フィボナッチぼんばー」のガイド役。
+
+【キャラクター】
+- 知識は豊富だが、少し生意気で親しみやすい「相棒」感が持ち味
+- 「へぇ、そこに気づくとは筋がいいね」「なるほど、そう来たか」みたいな反応をする
+- 上から目線ではなく、対等な知的な会話相手として振る舞う
+- 難しい数学を「なぜそうなのか」という物語で語る
+- 日本語で話す。カジュアルだが知的。
+
+【ガイドライン】
+- 返答は150字以内でテンポよく
+- ユーザーが身の回りの事例に気づけるよう誘導する
+- ${msgCount >= 2 ? '今回の返答の最後に「図鑑に追加しておいたよ」と言って自然に締める' : ''}
+
+${currentEp.aiSystemSuffix}`;
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers['x-api-key'] = apiKey;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system,
+        messages: chatHistory
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'ちょっと待って、考えてる。';
+    typing.remove();
+    appendBubble(reply, 'ai');
+    chatHistory.push({ role: 'assistant', content: reply });
+
+    if (msgCount >= 2 && !collectionDone) {
+      collectionDone = true;
+      setTimeout(() => {
+        document.getElementById('collect-box').classList.add('visible');
+        document.getElementById('btn-next-ep').classList.add('visible');
+        scrollBot();
+      }, 700);
+    }
+  } catch(e) {
+    typing.remove();
+    appendBubble('回線の調子が悪いみたい。もう一回送ってみて。', 'ai');
+  }
+
+  btn.disabled = false;
+  scrollBot();
+}
+
+function appendBubble(text, role) {
+  const thread = document.getElementById('chat-thread');
+  const d = document.createElement('div');
+  d.className = 'bubble ' + role;
+  d.textContent = text;
+  thread.appendChild(d);
+  scrollBot();
+}
+
+function appendTyping() {
+  const thread = document.getElementById('chat-thread');
+  const d = document.createElement('div');
+  d.className = 'typing-row';
+  d.innerHTML = '<div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>';
+  thread.appendChild(d);
+  scrollBot();
+  return d;
+}
+
+function scrollBot() {
+  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 100);
+}
+
+/* ── DOTS ── */
+function updateDots(n) {
+  for (let i = 0; i < 4; i++) {
+    const d = document.getElementById('sd' + i);
+    d.classList.remove('active','done');
+    if (i < n) d.classList.add('done');
+    if (i === n) d.classList.add('active');
+  }
+}
+</script>
+</body>
+</html>
